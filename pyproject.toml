@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sentinel-cli"
+version = "0.3.0"
+description = "KAAVALAN AI: Enterprise Local PII Interceptor & Multi-LLM Security Gateway CLI"
+readme = "readme.md"
+authors = [{ name = "Madhanraj S" }]
+license = { text = "MIT" }
+requires-python = ">=3.9"
+dependencies = [
+    "google-genai",
+    "rich",
+    "python-dotenv",
+    "requests",
+    "questionary",
+    "textual>=0.50.0",
+    "presidio-analyzer>=2.2.0"
+]
+
+[project.scripts]
+sentinel = "sentinel_cli.cli:main"
+kaavalan = "sentinel_cli.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["sentinel_cli*"]

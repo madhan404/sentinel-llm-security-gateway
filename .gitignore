@@ -1,5 +1,24 @@
+# Environment & Secrets
 .env
-__pycache__/
+.venv/
 venv/
-*.pyc
-node_modules/
+node_modules/.env
+
+# Python & Build Artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# Local Scratch & Legacy Prototype Files (kept locally only, excluded from GitHub)
+main.py
+nqt_audit.py
+ownsnetinal.py
+sentinel.py
+sentinel_ai.py
+sentinel_api.py
+sentinal.db
+requirements.txt
+sentinel-llm-security-gateway/

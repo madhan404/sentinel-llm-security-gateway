@@ -1,615 +1,168 @@
 <div align="center">
 
-# 🛡️ Sentinel-LLM Security Gateway
+# 🛡️ காவலன் (Kaavalan) — Sentinel-LLM Security Gateway
 
-**An Asynchronous Middleware Proxy for Real-Time PII Sanitization & LLM Data Protection**
+**An Enterprise-Grade Local PII/Secret Interceptor, Token Optimizer & Human-In-The-Loop Agentic CLI (`sentinel-cli`)**
 
-[![Python Version](https://img.shields.io/badge/python-3.10%2B-blue?style=for-the-badge\&logo=python\&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=for-the-badge\&logo=fastapi)](https://fastapi.tiangolo.com/)
-[![SQLite](https://img.shields.io/badge/SQLite-07405E?style=for-the-badge\&logo=sqlite\&logoColor=white)](https://www.sqlite.org/)
-[![Google Gemini](https://img.shields.io/badge/Google%20Gemini-8E75B2?style=for-the-badge\&logo=googlegemini\&logoColor=white)](https://ai.google.dev/)
-[![License](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)](LICENSE)
+[![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-blue?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Textual TUI](https://img.shields.io/badge/Textual-TUI-00A8E8?style=for-the-badge)](https://textual.textualize.io/)
+[![Multi-LLM](https://img.shields.io/badge/Multi--LLM-Gemini%20%7C%20OpenRouter%20%7C%20OpenAI-8E75B2?style=for-the-badge)](https://ai.google.dev/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg?style=for-the-badge)](LICENSE)
 
 </div>
 
+> **Protect your proprietary codebase, API keys, server IPs, bank accounts, and database credentials from leaking to cloud AI providers — while running a full OpenCode-style agentic TUI in your terminal.**
+
 ---
 
-## 📌 Overview
+## 💡 What is காவலன் (Kaavalan) / Sentinel-LLM Security Gateway?
 
-**Sentinel-LLM** is an enterprise-grade middleware security gateway designed to inspect, sanitize, and redact sensitive enterprise data such as PII, credentials, passwords, and API keys before prompts reach Large Language Models (LLMs).
+When developers paste logs, database URIs, config files, or debugging prompts into Cloud LLMs (Gemini, ChatGPT, Claude, OpenRouter models), sensitive secrets—such as API keys, server IP addresses, financial account numbers, and passwords—are often transmitted in plaintext to external servers.
 
-Built asynchronously using **FastAPI** and integrated with the **Google Gemini SDK**, Sentinel-LLM provides a security layer between client applications and LLM providers while maintaining session tracking, audit logging, and low-latency request processing.
+**காவலன் (Kaavalan) / `sentinel-cli`** runs locally on your machine as a **Zero-Leak Security Gateway + Agentic Coding Terminal UI**:
+
+1. **Pre-Flight Secret & PII Scrubber (`sentinel_cli/scrubber.py`)**: Intercepts secrets *before* they are rendered to the chat log or transmitted over the network, mapping them into a strictly local vault (`[API_KEY_1]`, `[DB_URI_1]`, `[IP_ADDRESS_1]`, `[BANK_ACCOUNT_1]`, `[HIGH_ENTROPY_SECRET_1]`).
+2. **Token Optimization (`sentinel_cli/optimizer.py`)**: Strips conversational filler to reduce token consumption and cloud API costs.
+3. **Human-In-The-Loop (HITL) Agentic Engine (`sentinel_cli/tools/`, `sentinel_cli/llm.py`)**: Enables Gemini tool calling (`execute_shell_command`, `read_file`, `write_file`, `list_directory`) guarded by destructive-command blacklists, workspace path-traversal locks, Git-style unified diff previews, and an interactive TUI **Approval Modal (`[ALLOW]` / `[EDIT]` / `[REJECT]`)**.
+4. **Local Vault Re-Hydration**: Restores original secrets locally into the AI's final output so your workflow stays seamless without cloud providers ever seeing raw credentials.
+
+---
+
+## 🏗️ Security & Agentic Pipeline
+
+```text
+[ Developer Prompt / @file Context ]
+               │
+               ▼
+ 🛡️  Local Interceptor (Regex + Shannon Entropy + Context Disambiguation + Presidio Fallback)
+               │ ──► [ Local Vault stores raw secrets; NEVER leaves machine ]
+               ▼
+ ⚡  Prompt Optimizer (Filler Removal & Token Savings Metrics)
+               │
+               ▼
+ 🤖  Multi-LLM Gateway (Google Gemini w/ Tool Calling · OpenRouter · OpenAI)
+               │
+       ┌───────┴──────────────────────────────────┐
+       │ Agent requests shell command / file edit │
+       ▼                                          │
+ ⚠️  HITL Approval Modal ([y] Allow · [e] Edit · [n] Reject)
+       │ ──► Guardrails block destructive cmds & path traversal;
+       │     stdout/stderr scrubbed before returning to LLM
+       ▼
+ 🛡️  Local Vault Re-hydration Engine
+               │ ──► [ Restores placeholders cleanly on local terminal ]
+               ▼
+[ Final Verified Output in Textual TUI ]
+```
 
 ---
 
 ## ✨ Key Features
 
-* 🔒 **Real-Time PII Masking:** Automatically detects and redacts sensitive information including email addresses, phone numbers, database passwords, and API keys.
-* 🧠 **Dual-Layer Tokenization:** Combines dynamic regular-expression pattern matching with structural dictionary-based masking.
-* 🔄 **Bidirectional Metadata Mapping:** Maintains context-aware mappings that allow sanitized values to be tracked and reconstructed when required by the application workflow.
-* ⚡ **Async Proxy Gateway:** Provides a low-latency asynchronous pipeline between client applications and upstream LLM services.
-* 📊 **Audit & Compliance Logging:** Uses SQLite to record request metadata, sanitization states, sanitized payloads, and processing status.
-* 🛡️ **Prompt Isolation:** Prevents sensitive values from being directly exposed to the downstream LLM.
-* 🔍 **Structured Sanitization:** Supports both unstructured text patterns and sensitive values contained inside dictionaries or structured request data.
+- 🖥️ **Modern Split-Pane Textual TUI (`sentinel_cli/tui.py`)**:
+  - **70% Chat Workspace**: Scrollable conversation view, `@file` context attachment, Markdown rendering, and non-blocking async LLM workers.
+  - **30% Live Security Shield Sidebar**: Real-time counters for `Total Shielded`, `Database URIs`, `API & Auth Keys`, `IP Addresses`, `Financial / Bank Accounts`, `Passwords`, `PII`, `Token Efficiency`, and a live `Local Redaction Vault` table.
+  - **Keyboard Shortcuts**: `Ctrl+P` (Command Palette), `Ctrl+M` (Switch Model), `Ctrl+K` (API Key Setup), `Ctrl+D` (Toggle Dry-Run), `Ctrl+L` (Clear Screen & Memory), `Ctrl+C` (Quit).
+- 🔐 **Hardened Multi-Layer Secret Detection**:
+  - **API & Auth Keys**: Modern Google Gemini Studio keys (`AQ.`), legacy GCP keys (`AIza`), OpenRouter (`sk-or-v1-`), Anthropic (`sk-ant-`), OpenAI (`sk-`), Hugging Face (`hf_`), GitHub PATs (`ghp_`, `github_pat_`), AWS (`AKIA...`), JWTs, and PEM Private Keys.
+  - **Shannon Entropy Heuristics**: Scans tokens > 20 chars (`entropy > 4.2`) to catch unlabeled cryptographic secrets while filtering URLs, file paths, and dictionary words.
+  - **IPv4 & IPv6 Recognizers**: Redacts internal and public server IPs (`[IP_ADDRESS_X]`).
+  - **Context-Aware Numeric Disambiguation**: Inspects surrounding context keywords to distinguish `[BANK_ACCOUNT_X]` (`account`, `acc`, `bank`, `savings`, `transfer`) from `[PHONE_NUMBER_X]` (`call`, `phone`, `mobile`, `whatsapp`, `tel`).
+  - **Presidio Analyzer Support**: Integrates `presidio-analyzer` with a non-blocking fallback to lightweight local recognizers when spaCy weights are not pre-downloaded.
+- 🛠️ **Agentic Tool Calling with Strict Guardrails**:
+  - **Command Runner (`sentinel_cli/tools/runner.py`)**: Runs workspace commands with a 30s timeout, blocks destructive patterns (`rm -rf /`, `rm -rf ~`, `mkfs`, fork bombs `:(){ :|:& };:`, `dd if=/dev/zero`, raw block writes, `shutdown`), and scrubs all `stdout`/`stderr` before returning to the LLM.
+  - **Safe File Operations (`sentinel_cli/tools/file_ops.py`)**: `read_file`, `write_file`, and `list_directory` enforce workspace boundaries (blocking `/etc/passwd`, `~/.ssh/`, `../` escapes) and generate Git-style unified diffs prior to writes.
+  - **HITL Approval Modal (`ToolApprovalModal`)**: Pauses execution for explicit `y` (Allow), `e` (Edit inline), or `n`/`Esc` (Reject) decisions.
+- 🌐 **Multi-Provider Support & Persistent Config**:
+  - Supports **Google Gemini**, **OpenRouter**, and **OpenAI**, configured interactively in-app or via `~/.sentinel/config.json` (plus `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, `OPENAI_API_KEY` env vars).
 
 ---
 
-## 🏗️ Architecture
-
-```text
-┌─────────────────────┐
-│   Client / User     │
-│     Application     │
-└──────────┬──────────┘
-           │
-           │ Original Prompt
-           ▼
-┌─────────────────────────────┐
-│      Sentinel-LLM Gateway   │
-│                             │
-│  ┌───────────────────────┐  │
-│  │ PII / Secret Detector │  │
-│  └───────────┬───────────┘  │
-│              ▼              │
-│  ┌───────────────────────┐  │
-│  │ Regex Sanitizer        │  │
-│  │ Dictionary Sanitizer   │  │
-│  └───────────┬───────────┘  │
-│              ▼              │
-│  ┌───────────────────────┐  │
-│  │ Metadata / Token Map  │  │
-│  └───────────┬───────────┘  │
-│              │              │
-│              ▼              │
-│      Sanitized Prompt       │
-└──────────────┬──────────────┘
-               │
-               │ Safe Prompt
-               ▼
-┌─────────────────────────────┐
-│       Google Gemini         │
-│            LLM              │
-└──────────────┬──────────────┘
-               │
-               │ LLM Response
-               ▼
-┌─────────────────────────────┐
-│      Sentinel-LLM Gateway   │
-│                             │
-│   Response Processing       │
-│   Audit Logging             │
-│   Session Tracking          │
-└──────────────┬──────────────┘
-               │
-               ▼
-┌─────────────────────┐
-│  Client / User      │
-│  Final Response     │
-└─────────────────────┘
-
-               ┌─────────────────┐
-               │     SQLite      │
-               │ Audit Database  │
-               └─────────────────┘
-```
-
----
-
-## 🛠️ Tech Stack
-
-| Component     | Technology                      |
-| ------------- | ------------------------------- |
-| Language      | Python 3.10+                    |
-| API Framework | FastAPI                         |
-| ASGI Server   | Uvicorn                         |
-| LLM Provider  | Google Gemini                   |
-| Gemini SDK    | `google-genai`                  |
-| Sanitization  | Python Regex + Dictionary Rules |
-| Database      | SQLite3                         |
-| Configuration | Environment Variables / `.env`  |
-| Architecture  | Asynchronous Middleware Proxy   |
-
----
-
-## ⚡ Quick Start
-
-### 1️⃣ Clone the Repository
-
-```bash
-git clone https://github.com/madhan404/sentinel-llm-security-gateway.git
-cd sentinel-llm-security-gateway
-```
-
-### 2️⃣ Create a Virtual Environment
-
-```bash
-python3 -m venv .venv
-```
-
-Activate the virtual environment:
-
-#### Linux / macOS
-
-```bash
-source .venv/bin/activate
-```
-
-#### Windows
-
-```powershell
-.venv\Scripts\activate
-```
-
-### 3️⃣ Install Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
----
-
-## 🔑 Environment Configuration
-
-Sentinel-LLM requires a Google Gemini API key.
-
-There are two recommended ways to configure it.
-
-### Option 1: `.env` File
-
-Create a `.env` file in the project root:
-
-```env
-GEMINI_API_KEY=your_actual_gemini_api_key_here
-```
-
-Install `python-dotenv`:
-
-```bash
-pip install python-dotenv
-```
-
-Then load the environment variables in `sentinel_api.py`:
-
-```python
-from dotenv import load_dotenv
-import os
-
-load_dotenv()
-
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-```
-
-> **Important:** Never commit your actual API key to Git. Add `.env` to `.gitignore`.
-
-Example `.gitignore` entry:
-
-```gitignore
-.env
-.venv/
-__pycache__/
-*.pyc
-*.db
-*.sqlite
-```
-
-### Option 2: Export the API Key
-
-#### Linux / macOS
-
-```bash
-export GEMINI_API_KEY="your_actual_gemini_api_key_here"
-```
-
-#### Windows PowerShell
-
-```powershell
-$env:GEMINI_API_KEY="your_actual_gemini_api_key_here"
-```
-
----
-
-## 🚀 Run the Server
-
-Start the FastAPI application using Uvicorn:
-
-```bash
-uvicorn sentinel_api:app --reload
-```
-
-The API will be available at:
-
-```text
-http://127.0.0.1:8000
-```
-
-Interactive Swagger API documentation:
-
-```text
-http://127.0.0.1:8000/docs
-```
-
-Alternative ReDoc documentation:
-
-```text
-http://127.0.0.1:8000/redoc
-```
-
----
-
-## 🧪 Example Sanitization Flow
-
-Suppose a client sends a prompt containing sensitive information:
-
-```json
-{
-  "prompt": "My email is faah@example.com. The DB password is dbpass123 and the API key is sk-example-key. Tell me why Glory Joy is cute and gorgeous."
-}
-```
-
-Sentinel-LLM detects sensitive values before forwarding the request to the LLM.
-
-The downstream LLM receives a sanitized prompt similar to:
-
-```text
-My email is [email]. The DB password is [dbpass] and the API key is [apikey]. Tell me why Glory Joy is cute and gorgeous.
-```
-
-A representative response payload can look like:
-
-```json
-{
-  "status": "success",
-  "clean_prompt_sent": "my email is [email] and the DB password is [dbpass], the API key is [apikey]. Tell me why Glory Joy is cute and gorgeous?",
-  "final_llm_response": "Thanks for sharing the information. Regarding your question about why someone might be considered cute or gorgeous, attraction and beauty are subjective and can be influenced by personality, appearance, expressions, and individual preferences.",
-  "sanitization_metadata": {
-    "redacted_fields_count": 3,
-    "audit_logged": true
-  }
-}
-```
-
----
-
-## 🔐 Sanitization Strategy
-
-Sentinel-LLM uses multiple detection mechanisms to identify sensitive information.
-
-### 1. Regex-Based Detection
-
-Regular expressions can identify common sensitive patterns such as:
-
-* Email addresses
-* Phone numbers
-* API keys
-* Password-like values
-* Authentication tokens
-* Other configurable secret formats
-
-Example:
-
-```python
-EMAIL_PATTERN = r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
-```
-
-Detected values can then be replaced with controlled placeholders:
-
-```text
-john@example.com
-```
-
-becomes:
-
-```text
-[email]
-```
-
-### 2. Dictionary-Based Detection
-
-Structured data can also be inspected recursively.
-
-For example:
-
-```python
-{
-    "email": "john@example.com",
-    "db_password": "super-secret-password",
-    "api_key": "secret-api-key"
-}
-```
-
-can be transformed into:
-
-```python
-{
-    "email": "[email]",
-    "db_password": "[dbpass]",
-    "api_key": "[apikey]"
-}
-```
-
-This provides an additional protection layer for secrets that may not be detectable through generic regex patterns alone.
-
----
-
-## 🔄 Bidirectional Metadata Mapping
-
-The gateway can maintain metadata describing how values were transformed during sanitization.
-
-Conceptually:
-
-```text
-Original Value
-     │
-     ▼
-Sensitive Data Detector
-     │
-     ▼
-Sanitization Engine
-     │
-     ├── Original: john@example.com
-     ├── Token:    [email]
-     │
-     ▼
-Sanitized Prompt
-```
-
-A corresponding metadata structure can track the transformation:
-
-```json
-{
-  "email": {
-    "token": "[email]",
-    "type": "pii"
-  },
-  "db_password": {
-    "token": "[dbpass]",
-    "type": "credential"
-  },
-  "api_key": {
-    "token": "[apikey]",
-    "type": "secret"
-  }
-}
-```
-
-This allows the application to maintain contextual information about the sanitization process without exposing the original secret values to the downstream LLM.
-
----
-
-## 📊 Audit Logging
-
-Sentinel-LLM uses SQLite for lightweight local audit storage.
-
-Typical audit information can include:
-
-| Field               | Description                         |
-| ------------------- | ----------------------------------- |
-| Request ID          | Unique identifier for the request   |
-| Timestamp           | Request processing time             |
-| Original Payload    | Incoming request information        |
-| Sanitized Payload   | Data forwarded to the LLM           |
-| Redacted Count      | Number of detected sensitive fields |
-| Processing Status   | Success / failure state             |
-| LLM Status          | Upstream LLM execution state        |
-| Sanitization Status | Whether sanitization was performed  |
-
-> **Security Note:** Storing raw sensitive payloads in audit logs can create an additional security risk. For production deployments, consider storing only hashed, encrypted, or minimized representations of sensitive data.
-
----
-
-## 🧩 Example Project Structure
+## 📁 Project Structure
 
 ```text
 sentinel-llm-security-gateway/
-│
-├── sentinel_api.py
-├── requirements.txt
-├── README.md
-├── LICENSE
-├── .gitignore
-├── .env
-│
-├── database/
-│   └── sentinel.db
-│
-├── sanitizer/
+├── pyproject.toml                 # Package metadata & CLI entrypoints (sentinel, kaavalan)
+├── readme.md                      # Project documentation
+├── LICENSE                        # MIT License
+├── sentinel_cli/
 │   ├── __init__.py
-│   ├── regex_sanitizer.py
-│   └── dictionary_sanitizer.py
-│
+│   ├── cli.py                     # CLI argument routing, single-shot & legacy Rich UI fallback
+│   ├── tui.py                     # Textual split-pane TUI, live vault sidebar & HITL modals
+│   ├── scrubber.py                # Regex, Shannon entropy, IP/Bank/Phone context & Presidio engine
+│   ├── optimizer.py               # Filler-phrase prompt compressor & token savings estimator
+│   ├── llm.py                     # Gemini tool-calling agent loop, OpenRouter & OpenAI clients
+│   ├── config.py                  # Persistent provider, model & stats config (~/.sentinel/config.json)
+│   ├── memory.py                  # Multi-turn session conversation memory
+│   ├── file_selector.py           # @file workspace file picker & context injector
+│   ├── file_editor.py             # Agentic code-block file edit handler
+│   ├── mcp_manager.py             # MCP server preset & custom registry (~/.sentinel/mcp_servers.json)
+│   └── tools/
+│       ├── __init__.py
+│       ├── runner.py              # Sandboxed shell runner with destructive cmd guardrails & output scrubbing
+│       └── file_ops.py            # Workspace-locked read/write/list & unified diff generator
 └── tests/
-    ├── test_sanitization.py
-    └── test_api.py
-```
-
-The exact structure may vary depending on the implementation.
-
----
-
-## 📡 API Flow
-
-A typical request lifecycle is:
-
-```text
-1. Client sends prompt
-          │
-          ▼
-2. FastAPI receives request
-          │
-          ▼
-3. Input validation
-          │
-          ▼
-4. PII / secret detection
-          │
-          ▼
-5. Regex + dictionary sanitization
-          │
-          ▼
-6. Sanitization metadata generated
-          │
-          ▼
-7. Sanitized prompt sent to Gemini
-          │
-          ▼
-8. LLM response received
-          │
-          ▼
-9. Audit information stored
-          │
-          ▼
-10. Response returned to client
+    ├── test_scrubber.py           # Unit & TUI integration tests for PII, IP, bank/phone & entropy
+    └── test_tools.py              # Unit & modal tests for guardrails, path traversal & HITL approval
 ```
 
 ---
 
-## 🛡️ Security Considerations
+## 🚀 Installation & Usage
 
-Sentinel-LLM is designed as a security middleware layer, but sanitization should not be treated as the only security control.
-
-For production environments, consider implementing:
-
-* 🔑 Secret management using a dedicated secrets manager
-* 🔐 TLS/HTTPS for client-to-gateway communication
-* 🧑‍💻 Authentication and authorization
-* 🚦 Rate limiting
-* 📝 Structured security audit logs
-* 🔒 Encryption at rest
-* 🧹 Data-retention and deletion policies
-* 🛑 Prompt-injection defenses
-* 🔍 Input/output content validation
-* 🧪 Automated security testing
-* 📊 Monitoring and alerting
-* 🔄 Key rotation
-* 🏢 Network-level access controls
-
-Never store production API keys directly in source code.
-
----
-
-## 🧪 Testing
-
-Run the project's test suite with:
+### 1. Local Editable Install
 
 ```bash
-pytest
+pip install -e .
 ```
 
-For verbose output:
+### 2. Launch Interactive TUI
+
+Run either command from your terminal:
 
 ```bash
-pytest -v
+sentinel
+# or
+kaavalan
+# or explicitly
+sentinel tui
 ```
 
-If tests are not yet included, create tests covering at least:
+### 3. Single-Shot & Dry-Run CLI Modes
 
-* Email detection
-* Phone-number detection
-* API-key detection
-* Password detection
-* Nested dictionary sanitization
-* Multiple sensitive values in one prompt
-* Requests without sensitive information
-* Empty input
-* Malformed input
-* LLM failure handling
-* Database/audit logging
-* Concurrent requests
+```bash
+# Inspect redacted payload & token savings locally without sending to any cloud API
+sentinel "Review postgres://admin:secret456@127.0.0.1:5432/users on 192.168.1.50" --dry-run
+
+# Launch previous Rich fallback CLI
+sentinel --legacy
+```
 
 ---
 
-## ⚙️ Performance
+## 🧪 Running Tests
 
-Sentinel-LLM uses an asynchronous FastAPI architecture to minimize blocking operations during request processing.
+Run the full automated unit and Textual integration test suite:
 
-The intended processing pipeline is:
+```bash
+python -m unittest discover tests
+```
+
+---
+
+### A Thought from Thirukkural 📜
 
 ```text
-Request
-   │
-   ├── Validation
-   ├── Sanitization
-   ├── LLM Request
-   └── Audit Logging
+அறத்தான் வருவதே இன்பம் மற்றெல்லாம்
+புறத்த புகழும் இல.
 ```
 
-For production workloads, performance should be evaluated using realistic traffic patterns and measured for:
-
-* Request throughput
-* Sanitization latency
-* LLM latency
-* Database latency
-* Concurrent request handling
-* Memory consumption
-* Error rates
+> *True joy comes only from actions rooted in integrity; all else is mere outward show without lasting honor.* — **Thirukkural 39**
 
 ---
 
-## 🔮 Future Improvements
+## 📜 License
 
-Potential enhancements include:
+Distributed under the MIT License. See [`LICENSE`](LICENSE) for details.
 
-* [ ] Configurable PII detection policies
-* [ ] Custom regex rules through configuration
-* [ ] Enterprise secrets-manager integration
-* [ ] PostgreSQL support for distributed deployments
-* [ ] Redis-backed session management
-* [ ] API authentication
-* [ ] Rate limiting
-* [ ] Role-based access control
-* [ ] Prometheus metrics
-* [ ] OpenTelemetry tracing
-* [ ] Docker support
-* [ ] Kubernetes deployment
-* [ ] Multi-LLM provider support
-* [ ] OpenAI-compatible gateway endpoints
-* [ ] Streaming-response sanitization
-* [ ] Prompt-injection detection
-* [ ] Admin dashboard
-* [ ] Configurable data-retention policies
-
----
-
-## 🎯 Architecture Pitch
-
-> **Sentinel-LLM acts as an asynchronous security gateway between client applications and LLM providers. It automatically detects and redacts PII, credentials, passwords, and API keys using dynamic regex patterns and dictionary-based rules. The gateway maintains sanitization metadata, records audit states in SQLite, and provides prompt isolation before sensitive enterprise data reaches the downstream LLM.**
-
----
-
-## 📚 Core Technologies
-
-* **Python** — Application language
-* **FastAPI** — Asynchronous API framework
-* **Uvicorn** — ASGI server
-* **Google Gemini** — LLM provider
-* **google-genai** — Gemini SDK
-* **SQLite** — Lightweight audit database
-* **Regular Expressions** — Pattern-based sensitive-data detection
-
----
-
-## 📄 License
-
-This project is licensed under the **MIT License**.
-
-See the [LICENSE](LICENSE) file for details.
-
----
-
-## 👨‍💻 Author
-
-**Madhan**
-
-GitHub: [madhan404](https://github.com/madhan404)
-
-Project Repository: [sentinel-llm-security-gateway](https://github.com/madhan404/sentinel-llm-security-gateway)
-
----
-
-<div align="center">
-
-### 🛡️ Protect sensitive data before it reaches your LLM.
-
-**Sentinel-LLM — Security at the Prompt Boundary**
-
-</div>
+Developed by **Madhanraj S**
